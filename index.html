@@ -126,6 +126,13 @@ function ring(r){
  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1f7a42}));
 }
 function ball(r,n){const b=wire(n,0,0);b.scale.setScalar(r);return b}
+const halo=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),f=x.createRadialGradient(64,64,0,64,64,64);
+ [[0,.5],[.62,.4],[.78,.14],[1,0]].forEach(([at,a])=>f.addColorStop(at,`rgba(255,255,255,${a})`));x.fillStyle=f;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function sun(r,n,color){const g=ball(r,n),[body,grid]=g.children[0]?g.children:[];
+ if(grid){grid.material=new THREE.LineBasicMaterial({color});body.material=fill.clone();body.material.color.set(color).multiplyScalar(.18)}
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color,blending:THREE.AdditiveBlending,depthWrite:false}));
+ glow.scale.set(3.2,3.2,1);glow.raycast=()=>{};g.add(glow);
+ return g}
 function press(i){[...$("levels").children,...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===(i<0?i+2:$("levels").children.length+i)))}
 function button(text,fn){const b=document.createElement("button");b.textContent=text;b.onclick=fn;return b}
 function navFor(){
@@ -135,8 +142,8 @@ function navFor(){
 function system(key){
  cur=key;const S=SYS[key];navFor();
  mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=10;press(-1);
- const star=ball(S.star,14);star.add(new THREE.Mesh(new THREE.SphereGeometry(S.star+.05,32,24),new THREE.MeshBasicMaterial({color:S.color||0xdfe8e2})));globe.add(star);
- if(S.dwarf){const d=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),new THREE.MeshBasicMaterial({color:0xff5a47}));d.position.set(-1.1,0,.6);globe.add(d)}
+ globe.add(sun(S.star,14,S.color||0xdfe8e2));
+ if(S.dwarf){const d=sun(.22,8,0xff5a47);d.position.set(-1.1,0,.6);globe.add(d)}
  dots=S.planets.map((p,i)=>{
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
@@ -172,7 +179,7 @@ addEventListener("resize",size);size();
 const W=[
 ["Сонячна система",0,0,"Земля та ядро людської колонізації.",1],
 ["Дзета² Сітки",1.3,-8.2,"Калпамос, ЖЗ-223 та ЖЗ-426 (Ахерон).",1],
-["Дзета¹ Сітки",1.3,-8.1,"KG-348 і станція Севастополь."],
+["Дзета¹ Сітки",1.3,-8.1,"КГ-348 і станція Севастополь."],
 ["Фіорі 16",-1.4,-5.6,"Світ: Фіоріна 161. Науковий комплекс Фіоріна.",1],
 ["Епсилон Сітки",0,-13.4,"Тедус.",1],["ЖЗ-178",3.7,-6.2,"",1],
 ["Арктур",5,.8,"",1],["Сіріус",-1.8,-1.9,"",1],["Вега",2.8,6.8,"",1],["Альтаїр",3.3,3.8,"",1],["Капелла",-12.2,3.9,"",1],
