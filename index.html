@@ -226,11 +226,12 @@ for(let v=-15;v<=15;v++){const p=v*60;line(`M${p} -900V900M-900 ${p}H900`,"#0e2f
 line("M-900 0H900M0 -900V900","#3fae68",2);
 const ticks=[];
 for(let v=-15;v<=15;v+=5)if(v)ticks.push(label(v,v*60,0,{"text-anchor":v>0?"end":"start",dx:v>0?"-.5em":".5em",dy:"1.2em"}),label(v,0,-v*60,{dx:".5em",dy:v>0?"1.8em":"-.8em"}));
+const ringNames=add("g",{class:"layer"});
 [[300,"Ядро"],[600,"Зовнішнє кільце"],[900,"Фронтир"]].forEach(([r,n])=>{
  add("circle",{cx:0,cy:0,r,fill:"none",stroke:"#2c8a4e","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
  const w=n.length*12+12;
- add("rect",{x:-w/2,y:-r-13,width:w,height:26,fill:"#5cff95"});
- label(n,0,-r,{"text-anchor":"middle",dy:".35em",style:"fill:#020a04;font-size:20px;font-weight:600"});
+ add("rect",{x:-w/2,y:-r-13,width:w,height:26,fill:"#5cff95"},ringNames);
+ ringNames.append(label(n,0,-r,{"text-anchor":"middle",dy:".35em",style:"fill:#020a04;font-size:20px;font-weight:600"}));
 });
 [["Квадрант I",1,-1],["Квадрант II",-1,-1],["Квадрант III",-1,1],["Квадрант IV",1,1]].forEach(([n,x,y])=>label(n,x*560,y*780,{"text-anchor":"middle",style:"fill:#3fae68"}));
 let box,slid=0;const marks=[];
@@ -303,6 +304,7 @@ add("circle",{cx:0,cy:0,r:22,fill:"none",stroke:"#ffd23f","stroke-width":3,"vect
 [...Object.values(F).map(([n,c])=>[n,c]),["Демілітаризована зона","#ffd23f"]].forEach(([n,c])=>{
  const d=document.createElement("div"),i=document.createElement("i");i.style.setProperty("--c",c);d.append(i,n);$("legend").append(d)});
 const wy=document.createElement("div"),o=document.createElement("span");o.textContent="○ ";o.style.color="#ffd23f";wy.append(o,"Присутність Вестон-Ямада");$("legend").append(wy);
+svg.append(ringNames);
 fxbtn.onclick=()=>{
  fxOn=!fxOn;fxbtn.setAttribute("aria-pressed",fxOn);$("legend").hidden=!fxOn;layer.style.display=fxOn?"":"none";
 };
