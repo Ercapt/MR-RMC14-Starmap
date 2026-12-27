@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Мапа світів RMC-14</title>
+<title>Мапа Світу</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -11,32 +11,39 @@ html,body{height:100%;margin:0;overflow:hidden}
 body{background:#020a04;color:#7dffab;font:15px/1.55 "IBM Plex Mono","Courier New",monospace}
 canvas{position:fixed;inset:0;touch-action:none;cursor:grab}
 nav,aside{position:fixed;background:#04140a;border:1px solid #1f7a42}
-nav{left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:6px;padding:6px;overflow-x:auto}
+nav{left:12px;max-width:calc(100% - 38px);top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:6px;padding:6px;overflow-x:auto}
 button,a{font:inherit;color:inherit;background:none;border:1px solid #1f7a42;padding:7px 12px;cursor:pointer;white-space:nowrap;text-decoration:none}
 button[aria-pressed="true"]{background:#5cff95;color:#020a04;border-color:#5cff95}
-aside{left:12px;right:12px;max-width:340px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:14px}
+aside{left:12px;width:min(300px,calc(100% - 50px));bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:12px}
+#scale{position:fixed;left:12px;top:calc(72px + env(safe-area-inset-top,0px));font-size:12px;color:#b8ffd0;pointer-events:none}
+#close{position:absolute;top:6px;right:6px;border:0;padding:0 8px;font-size:20px}
 h1{font-size:20px;margin:0 0 6px}p{margin:0 0 10px}
 #list{display:flex;flex-wrap:wrap;gap:6px}
 aside,nav{color:#b8ffd0}
 canvas{filter:drop-shadow(0 0 4px #2bdc6c)}
-h1{font-size:20px;font-weight:600;text-shadow:0 0 4px #2bdc6c}
-h1::before{content:"> "}
+h1{font-size:17px;font-weight:600;padding-right:28px;text-shadow:0 0 4px #2bdc6c}
 #text.typing::after{content:"█";animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 #crt{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.35) 2px 4px),radial-gradient(ellipse,transparent 55%,rgba(0,0,0,.75))}
 @media (prefers-reduced-motion:reduce){#text.typing::after{animation:none}}
+#galaxy{position:fixed;inset:0;width:100%;height:100%;background:#020a04;touch-action:none;cursor:grab}
+#galaxy text{fill:#b8ffd0}summary{cursor:pointer;width:100%;margin-bottom:6px}details button{margin:0 6px 6px 0}#galaxy g{cursor:pointer}#galaxy g:focus circle{stroke:#fff;stroke-width:3}
+aside{max-height:40%;overflow:auto;font-size:13px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<svg id="galaxy"></svg>
 <div id="crt"></div>
 <nav id="planets"></nav>
-<aside><h1 id="title"></h1><p id="text"></p><div id="list"></div></aside>
+<div id="scale">Одна клітинка: 1 парсек</div>
+<aside hidden><button id="close" aria-label="Закрити">×</button><h1 id="title"></h1><p id="text"></p><div id="list"></div></aside>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const SYSTEM="MV-81954";
 const DATA=[
  {name:"Kv-319",r:.2,orbit:1,angle:.6,text:"Вкрита хмарами сірчаної кислоти, тому постійне поселення тут дороге.",colonies:[]},
- {name:"LV-624",r:.24,orbit:1.7,angle:3.5,moon:"RF/136",text:"Кунагідас. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Посадка Лазураса",lat:12,lon:20,text:"Тестова точка колонії на LV-624."}]},
+ {name:"LV-624",r:.24,orbit:1.7,angle:3.5,moon:"RF/136",text:"Кінагідас. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Посадка Лазаруса",lat:12,lon:20,text:"Колонія на LV-624.",map:"lv624"}]},
  {name:"MT-142",r:.5,orbit:2.7,angle:1.9,text:"Газовий гігант: 76% гелію, 24% водню.",colonies:[]},
  {name:"MT-613",r:.38,orbit:3.6,angle:5.2,text:"Крижаний гігант без твердої поверхні: 86% водню, 14% гелію.",colonies:[]}
 ];
@@ -82,7 +89,7 @@ function type(t){
  el.textContent=t.slice(0,n);el.classList.toggle("typing",n<t.length);timer=setInterval(()=>{n+=2;el.textContent=t.slice(0,n);if(n>=t.length){clearInterval(timer);el.classList.remove("typing")}},20);
 }
 function info(title,text,colonies){
- $("title").textContent=title;type(text);$("list").replaceChildren();
+ panel.hidden=false;$("title").textContent=title;type(text);$("list").replaceChildren();
  colonies.forEach(c=>{const b=document.createElement("button");b.textContent=c.name;b.onclick=()=>open(c);$("list").append(b)});
 }
 function open(c){globe.rotation.set(c.lat*Math.PI/180,-c.lon*Math.PI/180,0);info(c.name,c.text,[])}
@@ -91,18 +98,17 @@ function ring(r){
  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1f7a42}));
 }
 function ball(r,n){const b=wire(n,0,0);b.scale.setScalar(r);return b}
-function press(i){[...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i+1))}
+function press(i){[...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i+2))}
 function system(){
- globe.clear();globe.rotation.set(.6,0,0);dist=10;press(-1);
+ mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=10;press(-1);
  const star=ball(.55,14);star.add(new THREE.Mesh(new THREE.SphereGeometry(.6,32,24),new THREE.MeshBasicMaterial({color:0xb6ffcc})));globe.add(star);
  dots=DATA.map((p,i)=>{
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
- info("Система "+SYSTEM,"Зірка головної послідовності малого карлика.",[]);
- DATA.forEach((p,i)=>{const b=document.createElement("button");b.textContent=p.name;b.onclick=()=>show(i);$("list").append(b)});
+ info("Система "+SYSTEM,"Зірка головної послідовності класу G і чотири планети.",[]);
 }
 function show(i){
- const p=DATA[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
+ mode(false,true);const p=DATA[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
  globe.add(wire(24,0,0));
  dots=p.colonies.map(colony);dots.forEach(d=>globe.add(d));
  if(p.moon){const m=ball(.16,8);m.position.set(1.6,0,0);globe.add(ring(1.6),m)}
@@ -128,7 +134,87 @@ el.onpointerup=e=>{
 };
 el.addEventListener("wheel",e=>zoom(dist+e.deltaY*.003),{passive:true});
 function size(){gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-addEventListener("resize",size);size();system();
+addEventListener("resize",size);size();
+const W=[
+["Сонячна система",0,0,"Земля та ядро людської колонізації.",1],
+["Дзета² Сітки",1.3,-8.2,"Калпамос, LV-223 та LV-426 (Ахерон).",1],
+["Дзета¹ Сітки",1.3,-8.1,"KG-348 і станція Севастополь."],
+["Фіорі 16",-1.4,-5.6,"Світ: Фіоріна 161. Науковий корпус Фіоріни.",1],
+["Епсилон Сітки",0,-13.4,"Тедус.",1],["Дзета Золотої Риби",-.6,-9.1,"LV-44-40."],["LV-178",3.7,-6.2,"",1],
+["Арктур",3.1,.8,"",1],["Сіріус",-1.8,-1.9,"",1],["Вега",2.8,6.8,"",1],["Альтаїр",3.3,3.8,"",1],["Капелла",-12.2,3.9,"",1],
+["Альфа Центавра A",.9,-.9],["Вольф 359",-.6,-1.2],["Проціон",-2.8,-1.9],["Тау Кита",-1,.1],["Епсилон Ерідана",-2.1,-.6],
+["Епсилон Індіанця",2.2,-1],["Зоря Барнарда",1.5,.9],["Ксі Волопаса",3,1.3],["Ета Волопаса",3.3,.3],["61 Лебедя A",.5,3.4],
+["40 Ерідана",-3.7,-1.4],["82 Ерідана",-1.1,-3.2],["Дельта Павича",4.5,-2.6],["Келлерат",7.7,-3.2],["Дзета Тукана",3.4,-4.2],
+["Бета Південної Гідри",3.3,-4.7],["Торін Прайм",-3.6,-4.2],["Гамма Зайця",-5.6,-5],["Тау¹ Ерідана",-6,-2.3],["47 Великої Ведмедиці",-6.3,.5],
+["Тета Великої Ведмедиці",-9.1,1.9],["Ета Кассіопеї",-3.1,5],["Мю Геркулеса",4.6,6],["Йота Пегаса",1.4,10.6],["26 Дракона",-.2,11.9],
+["Альдерамін",-2.3,14.5],["Расальхаг",10.7,7.8],["Бета Орла",9.3,9.7],["18 Скорпіона",12.2,1],["Мю Жертовника",14.1,-5.2],
+["Дзета Південного Трикутника",9.9,-7.6],["Епсилон Кита",-14,-1.9],["Ета Зайця",-9,-9.1],["Ксарем",14.7,14.7]
+];
+const G=[
+["MV-81954",-8,-8,"LV-624","Посадка Лазаруса","lv624"],
+["Дайкума",-10.3,-7,"LV-686","Комплекс Кутєво","kutjevo"],
+["Рутерра",-6.6,-10,"LV-1413","Хребет Солярис","solaris"],
+["MV-10522*",-9.6,-10,"LV-522","Ділянка Ченса","lv522"],
+["MV-10759*",-5.8,-7,"LV-759","Гібриса Проспера","lv759"],
+["Тіамат",-8.4,-5.6,"LV-908","Нью-Варадеро","newvaradero"],
+["Терми",-11.6,-9,"LV-976","Сорокина Страта","sorokyne"],
+["MV-10670*",-10,-11.6,"LV-670","Дамба Тріджент","trijent"],
+["MV-10052*",-11.8,-5.4,"Галілео 52 (Іфрит)","Сніжка Шивас","shivas"]
+];
+function btn(t,fn,parent=$("list")){const b=document.createElement("button");b.textContent=t;b.onclick=fn;parent.append(b)}
+const svg=$("galaxy"),NS="http://www.w3.org/2000/svg";
+function add(tag,at,parent=svg){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);parent.append(e);return e}
+function label(t,x,y,at={}){const e=add("text",{x,y,...at});e.textContent=t;return e}
+const line=(d,c,w=1,x={})=>add("path",{d,stroke:c,"stroke-width":w,fill:"none","vector-effect":"non-scaling-stroke",...x});
+for(let v=-15;v<=15;v++){const p=v*60;line(`M${p} -900V900M-900 ${p}H900`,"#0e2f1b")}
+line("M-900 0H900M0 -900V900","#3fae68",2);
+const ticks=[];
+for(let v=-15;v<=15;v+=5)if(v)ticks.push(label(v,v*60,0,{"text-anchor":"middle",dy:"1.2em"}),label(v,0,-v*60,{dx:".5em",dy:".35em"}));
+[[300,"Ядро"],[600,"Зовнішнє кільце"],[900,"Фронтир"]].forEach(([r,n])=>{add("circle",{cx:0,cy:0,r,fill:"none",stroke:"#2c8a4e","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});label(n,0,-r+4,{"text-anchor":"middle",dy:"1.3em"})});
+[["Квадрант I",1,-1],["Квадрант II",-1,-1],["Квадрант III",-1,1],["Квадрант IV",1,1]].forEach(([n,x,y])=>label(n,x*560,y*780,{"text-anchor":"middle",style:"fill:#3fae68"}));
+let box,slid=0;const marks=[];
+function view(){
+ svg.setAttribute("viewBox",box.join(" "));const u=box[2]/innerWidth;svg.style.fontSize=12*u+"px";
+ marks.forEach(m=>{m.dot.setAttribute("r",3.5*u);m.hit.setAttribute("r",Math.min(16*u,30));m.text.setAttribute("x",m.x+6*u);m.text.setAttribute("y",m.y+4*u);
+  m.text.style.display=m.main||u<1.3?"":"none"});
+}
+function fit(){const w=Math.max(720,720*innerWidth/innerHeight),h=w*innerHeight/innerWidth;box=[-w/2,-h/2,w,h];view()}
+W.forEach(([n,px,py,t,main])=>{
+ const x=px*60,y=-py*60,g=add("g",{tabindex:0,role:"button","aria-label":n});
+ const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#b8ffd0"},g),text=add("text",{},g);text.textContent=n;
+ marks.push({hit,dot,text,x,y,main});
+ const pick=()=>{if(slid>6)return;info(n,"X "+px+" пк, Y "+py+" пк. "+(t||""),[]);if(t&&n!=="Сонячна Система")btn("Відкрити планету",()=>world(n==="Фіорі 16"?"Фіоріна 161":n,t,n==="Фіорі 16"?"fiorina":""))};
+ g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
+});
+line("M-750 290h420v440h-420Z","#2c8a4e",1,{"stroke-dasharray":"6 6"});
+label("Сектор Зефірон",-540,290,{"text-anchor":"middle",dy:"-.5em"});
+G.forEach(([n,px,py,w,col,m])=>{
+ const x=px*60,y=-py*60,g=add("g",{tabindex:0,role:"button","aria-label":n});
+ const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#020a04",stroke:"#b8ffd0","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},g),text=add("text",{},g);text.textContent=n;
+ marks.push({hit,dot,text,x,y,main:1});
+ const pick=()=>{if(slid>6)return;const lz=w==="LV-624";
+  info("Система "+n,"Світ: "+w+". Колонія: "+col+".",[]);
+  btn(lz?"Відкрити систему":"Відкрити "+w,()=>lz?system():world(w,"Колонія: "+col+".",m))};
+ g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
+});
+const fingers=new Map();let span=0;
+function scale(k){const w=Math.min(3000,Math.max(250,box[2]*k));k=w/box[2];box=[box[0]+box[2]*(1-k)/2,box[1]+box[3]*(1-k)/2,w,box[3]*k];view()}
+svg.addEventListener("pointerdown",e=>{if(!fingers.size)slid=0;fingers.set(e.pointerId,[e.clientX,e.clientY]);span=0});
+addEventListener("pointermove",e=>{
+ const o=fingers.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];fingers.set(e.pointerId,[e.clientX,e.clientY]);slid+=Math.abs(dx)+Math.abs(dy);
+ if(fingers.size>1){const[a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(span)scale(span/d);span=d;slid=99}
+ else{const k=box[2]/innerWidth;box[0]-=dx*k;box[1]-=dy*k;view()}
+});
+["pointerup","pointercancel"].forEach(t=>addEventListener(t,e=>fingers.delete(e.pointerId)));
+svg.addEventListener("wheel",e=>scale(e.deltaY>0?1.12:.89),{passive:true});
+const panel=document.querySelector("aside");$("close").onclick=()=>panel.hidden=true;
+function mode(map,sys){$("scale").hidden=!map;svg.style.display=map?"":"none";[...$("planets").children].forEach((b,j)=>b.hidden=j>0&&!sys)}
+function universe(){mode(true,false);press(-2);clearInterval(timer);panel.hidden=true}
+function world(n,t,m){mode(false,false);press(-9);globe.clear();globe.rotation.set(.2,0,0);dist=4;
+ globe.add(wire(24,0,0));const d=colony({name:n,lat:12,lon:10,text:t,map:m});dots=[d];globe.add(d);info(n,t,[])}
+const home=document.createElement("button");home.textContent="Всесвіт";home.onclick=universe;$("planets").prepend(home);
+addEventListener("resize",fit);fit();universe();
+
 (function loop(){cam.position.z=dist*Math.max(1,.8/cam.aspect);gl.render(scene,cam);requestAnimationFrame(loop)})();
 </script>
 </body>
