@@ -27,26 +27,54 @@ h1{font-size:17px;font-weight:600;padding-right:28px;text-shadow:0 0 4px #2bdc6c
 #crt{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.35) 2px 4px),radial-gradient(ellipse,transparent 55%,rgba(0,0,0,.75))}
 @media (prefers-reduced-motion:reduce){#text.typing::after{animation:none}}
 #galaxy{position:fixed;inset:0;width:100%;height:100%;background:#020a04;touch-action:none;cursor:grab}
-#galaxy text{fill:#b8ffd0}summary{cursor:pointer;width:100%;margin-bottom:6px}details button{margin:0 6px 6px 0}#galaxy g{cursor:pointer}#galaxy g:focus circle{stroke:#fff;stroke-width:3}
+#galaxy text{fill:#b8ffd0}summary{cursor:pointer;width:100%;margin-bottom:6px}details button{margin:0 6px 6px 0}#galaxy g{cursor:pointer}#galaxy g{outline:none;-webkit-tap-highlight-color:transparent}#galaxy g.sel circle+circle,#galaxy g:focus-visible circle+circle{stroke:#fff;stroke-width:2px;vector-effect:non-scaling-stroke}#galaxy g.sel text,#galaxy g:focus-visible text{fill:#fff}
 aside{max-height:40%;overflow:auto;font-size:13px}
 [hidden]{display:none!important}
+#planets{position:fixed;left:12px;top:calc(76px + env(safe-area-inset-top,0px));max-height:calc(58% - 100px);overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px;background:#04140a;border:1px solid #1f7a42;color:#b8ffd0;font-size:13px}
+#planets button{text-align:left}
 </style>
 </head>
 <body>
 <svg id="galaxy"></svg>
 <div id="crt"></div>
-<nav id="planets"></nav>
+<nav id="levels" aria-label="Всесвіт і система"></nav>
+<div id="planets" role="group" aria-label="Планети" hidden></div>
 <div id="scale">Одна клітинка: 1 парсек</div>
 <aside hidden><button id="close" aria-label="Закрити">×</button><h1 id="title"></h1><p id="text"></p><div id="list"></div></aside>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const SYSTEM="MV-81954";
 const DATA=[
- {name:"Kv-319",r:.2,orbit:1,angle:.6,text:"Вкрита хмарами сірчаної кислоти, тому постійне поселення тут дороге.",colonies:[]},
- {name:"ЖЗ-624",r:.24,orbit:1.7,angle:3.5,moon:"RF/136",text:"Кінагідас. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Посадка Лазаруса",lat:12,lon:20,text:"Колонія на ЖЗ-624.",map:"lv624"}]},
- {name:"MT-142",r:.5,orbit:2.7,angle:1.9,text:"Газовий гігант: 76% гелію, 24% водню.",colonies:[]},
- {name:"MT-613",r:.38,orbit:3.6,angle:5.2,text:"Крижаний гігант без твердої поверхні: 86% водню, 14% гелію.",colonies:[]}
+ {name:"Кв-319",moons:0,r:.2,orbit:1,angle:.6,text:"Вкрита хмарами сірчаної кислоти, тому постійне поселення тут дороге.",colonies:[]},
+ {name:"ЖЗ-624",r:.24,orbit:1.7,angle:3.5,moons:1,text:"Кінагідас. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Посадка Лазаруса",lat:12,lon:20,text:"Колонія на ЖЗ-624."}]},
+ {name:"MT-142",moons:0,r:.5,orbit:2.7,angle:1.9,text:"Газовий гігант: 76% гелію, 24% водню.",colonies:[]},
+ {name:"MT-613",moons:0,r:.38,orbit:3.6,angle:5.2,text:"Крижаний гігант без твердої поверхні: 86% водню, 14% гелію.",colonies:[]}
 ];
+const P=(name,r,orbit,angle,text,colony,moons=0)=>({name,r,orbit,angle,text,moons,colonies:colony?[{name:colony,lat:12,lon:20,text:colony+" на "+name+"."}]:[]});
+const NONE="Про інші тіла системи даних немає.";
+const SYS={
+ "МВ-81954":{text:"Зірка головної послідовності класу G і чотири планети.",star:.55,planets:DATA},
+ "Дайкума":{text:"Білий субгігант класу A6 IV із меншим червоним карликом M1 V.",star:.7,dwarf:true,planets:[
+  P("ЖЗ-686",.3,2.2,.8,"Дайкума I. Пустельний світ із водоносними горизонтами та трьома супутниками. Найшвидший супутник називають «Колісницею».","ЗРВ Кутєво",3)]},
+ "Рутерра":{text:"Помаранчевий надгігант класу K5 IV наприкінці життєвого циклу.",star:.85,planets:[
+  P("ЖЗ-1413",.26,1.9,2.4,"Рутерра I. Кам’яниста планета без супутників.","Хребет Солярис"),
+  P("Рутерра II",.24,3.8,5,"Безплідна крижана планета на витягнутій орбіті біля краю системи.")]},
+ "МВ-10052*":{text:"Зірка головної послідовності класу G.",star:.55,planets:[
+  P("Галілео 52 (Іфрит)",.28,1.6,.5,"Крижана планета з одним супутником. Колись мала помірний клімат.","Шивас Сніжка",1),
+  P("MT-312",.5,2.7,3,"Газовий гігант: переважно водень і гелій."),
+  P("RF/24",.18,3.6,4.6,"Безплідна планета з тонкою атмосферою.")]},
+ "МВ-10670*":{text:"Зірка головної послідовності класу G і чотири планети. Дані є лише про Raijin.",star:.55,planets:[
+  P("ЖЗ-670",.28,1.6,5.6,"Raijin. Схожий на Землю світ із двома супутниками: Фудзін і Райтаро.","Дамба Тріджент",2),
+  P("Планета 2",.2,2.4,1.2,"Про цю планету даних немає."),
+  P("Планета 3",.3,3.1,2.9,"Про цю планету даних немає."),
+  P("Планета 4",.22,3.8,4.1,"Про цю планету даних немає.")]},
+ "Терми":{text:"Червоний карлик класу M3 V і дві планети.",star:.35,planets:[
+  P("Терми II",.2,1.2,3.8,"Безплідний кам’янистий світ без атмосфери, сильно опромінений."),
+  P("ЖЗ-976",.3,2.4,1,"Терми I. Холодний кам’янистий світ із мережею термальних тунелів і двома супутниками.","Сорокіна Страта",2)]},
+ "МВ-10522*":{text:NONE,star:.55,planets:[P("ЖЗ-522",.28,2,.9,"Планета колонії Земля Фортуни.","Земля Фортуни")]},
+ "МВ-10759*":{text:NONE,star:.55,planets:[P("ЖЗ-759",.28,2,2.2,"Планета колонії Процвітаюча Гібріса.","Процвітаюча Гібріса")]},
+ "Тіамат":{text:NONE,star:.55,planets:[P("ЖЗ-908",.28,2,4,"Планета колонії Нью-Варадеро.","Нью-Варадеро")]}
+};
+let cur="МВ-81954";
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
 const gl=new THREE.WebGLRenderer({antialias:true});
@@ -98,23 +126,29 @@ function ring(r){
  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1f7a42}));
 }
 function ball(r,n){const b=wire(n,0,0);b.scale.setScalar(r);return b}
-function press(i){[...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i+2))}
-function system(){
+function press(i){[...$("levels").children,...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===(i<0?i+2:$("levels").children.length+i)))}
+function button(text,fn){const b=document.createElement("button");b.textContent=text;b.onclick=fn;return b}
+function navFor(){
+ $("levels").replaceChildren(home,button("Система "+cur,()=>system(cur)));
+ $("planets").replaceChildren(...SYS[cur].planets.map((p,i)=>button(p.name,()=>show(i))));
+}
+function system(key){
+ cur=key;const S=SYS[key];navFor();
  mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=10;press(-1);
- const star=ball(.55,14);star.add(new THREE.Mesh(new THREE.SphereGeometry(.6,32,24),new THREE.MeshBasicMaterial({color:0xb6ffcc})));globe.add(star);
- dots=DATA.map((p,i)=>{
+ const star=ball(S.star,14);star.add(new THREE.Mesh(new THREE.SphereGeometry(S.star+.05,32,24),new THREE.MeshBasicMaterial({color:0xb6ffcc})));globe.add(star);
+ if(S.dwarf){const d=ball(.22,8);d.position.set(-1.1,0,.6);globe.add(d)}
+ dots=S.planets.map((p,i)=>{
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
- info("Система "+SYSTEM,"Зірка головної послідовності класу G і чотири планети.",[]);
+ info("Система "+key,S.text,[]);
 }
 function show(i){
- mode(false,true);const p=DATA[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
+ mode(false,true);const p=SYS[cur].planets[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
  globe.add(wire(24,0,0));
  dots=p.colonies.map(colony);dots.forEach(d=>globe.add(d));
- if(p.moon){const m=ball(.16,8);m.position.set(1.6,0,0);globe.add(ring(1.6),m)}
+ for(let k=0;k<p.moons;k++){const R=1.45+k*.25,a=k*2.3,m=ball(.11,8);m.position.set(R*Math.cos(a),0,R*Math.sin(a));globe.add(ring(R),m)}
  info(p.name,p.text,p.colonies);
 }
-[SYSTEM,...DATA.map(p=>p.name)].forEach((n,j)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>j?show(j-1):system();$("planets").append(b)});
 
 const el=gl.domElement,pts=new Map(),ray=new THREE.Raycaster();let moved=0,gap=0;
 const zoom=d=>dist=Math.min(14,Math.max(2,d));
@@ -138,28 +172,28 @@ addEventListener("resize",size);size();
 const W=[
 ["Сонячна система",0,0,"Земля та ядро людської колонізації.",1],
 ["Дзета² Сітки",1.3,-8.2,"Калпамос, ЖЗ-223 та ЖЗ-426 (Ахерон).",1],
-["Дзета¹ Сітки",1.3,-8.1,"KG-348 і станція Севастополь."],
+["Дзета¹ Сітки",1.3,-8.1,"KG-348 і станція «Севастополь»."],
 ["Фіорі 16",-1.4,-5.6,"Світ: Фіоріна 161. Науковий комплекс Фіоріна.",1],
-["Епсилон Сітки",0,-13.4,"Тедус.",1],["Дзета Золотої Риби",-.6,-9.1,"ЖЗ-44-40."],["ЖЗ-178",3.7,-6.2,"",1],
+["Епсилон Сітки",0,-13.4,"Тедус.",1],["ЖЗ-178",3.7,-6.2,"",1],
 ["Арктур",3.1,.8,"",1],["Сіріус",-1.8,-1.9,"",1],["Вега",2.8,6.8,"",1],["Альтаїр",3.3,3.8,"",1],["Капелла",-12.2,3.9,"",1],
 ["Альфа Центавра A",.9,-.9],["Вольф 359",-.6,-1.2],["Проціон",-2.8,-1.9],["Тау Кита",-1,.1],["Епсилон Ерідана",-2.1,-.6],
 ["Епсилон Індіанця",2.2,-1],["Зоря Барнарда",1.5,.9],["Ксі Волопаса",3,1.3],["Ета Волопаса",3.3,.3],["61 Лебедя A",.5,3.4],
 ["40 Ерідана",-3.7,-1.4],["82 Ерідана",-1.1,-3.2],["Дельта Павича",4.5,-2.6],["Келлерат",7.7,-3.2],["Дзета Тукана",3.4,-4.2],
-["Бета Південної Гідри",3.3,-4.7],["Торін Прайм",-3.6,-4.2],["Гамма Зайця",-5.6,-5],["Тау¹ Ерідана",-6,-2.3],["47 Великої Ведмедиці",-6.3,.5],
-["Тета Великої Ведмедиці",-9.1,1.9],["Ета Кассіопеї",-3.1,5],["Мю Геркулеса",4.6,6],["Йота Пегаса",1.4,10.6],["26 Дракона",-.2,11.9],
+["Бета Південної Гідри",3.3,-4.7],["Торін Прайм",-3.6,-4.2],["Тау¹ Ерідана",-6,-2.3],["47 Великої Ведмедиці",-6.3,.5],
+["Тета Великої Ведмедиці",-9.1,1.9],["Ета Кассіопеї",-3.1,5],["Мю Геркулеса",4.6,6],["Йота Пегаса",1.4,10.6],["26 Дракона",.4,11.9],
 ["Альдерамін",-2.3,14.5],["Расальхаг",10.7,7.8],["Бета Орла",9.3,9.7],["18 Скорпіона",12.2,1],["Мю Жертовника",14.1,-5.2],
-["Дзета Південного Трикутника",9.9,-7.6],["Епсилон Кита",-14,-1.9],["Ета Зайця",-9,-9.1],["Ксарем",14.7,14.7]
+["Дзета Південного Трикутника",9.9,-7.6],["Епсилон Кита",-14,-1.9],["Ксарем",14.7,14.7]
 ];
 const G=[
-["MV-81954",-8,-8,"ЖЗ-624","Посадка Лазаруса","lv624"],
-["Дайкума",-10.3,-7,"ЖЗ-686","ЗРВ Кутєво","kutjevo"],
-["Рутерра",-6.6,-10,"ЖЗ-1413","Хребет Солярис","solaris"],
-["MV-10522*",-9.6,-10,"ЖЗ-522","Земля Фортуни","lv522"],
-["MV-10759*",-5.8,-7,"ЖЗ-759","Процвітаюча Гібріса","lv759"],
-["Тіамат",-8.4,-5.6,"ЖЗ-908","Нью-Варадеро","newvaradero"],
-["Терми",-11.6,-9,"ЖЗ-976","Сорокіна Страта","sorokyne"],
-["MV-10670*",-10,-11.6,"ЖЗ-670","Дамба Тріджент","trijent"],
-["MV-10052*",-11.8,-5.4,"Галілео 52 (Іфрит)","Шивас Сніжка","shivas"]
+["МВ-81954",-9,-8.8,"ЖЗ-624","Посадка Лазаруса"],
+["Дайкума",-11.2,-7.4,"ЖЗ-686","ЗРВ Кутєво"],
+["Рутерра",-7.2,-11,"ЖЗ-1413","Хребет Солярис"],
+["МВ-10522*",-9.8,-10.4,"ЖЗ-522","Земля Фортуни"],
+["МВ-10759*",-7.6,-8,"ЖЗ-759","Процвітаюча Гібріса"],
+["Тіамат",-9.6,-6.6,"ЖЗ-908","Нью-Варадеро"],
+["Терми",-11.6,-9.2,"ЖЗ-976","Сорокіна Страта"],
+["МВ-10670*",-9,-11.8,"ЖЗ-670","Дамба Тріджент"],
+["МВ-10052*",-11.8,-6,"Галілео 52 (Іфрит)","Шивас Сніжка"]
 ];
 function btn(t,fn,parent=$("list")){const b=document.createElement("button");b.textContent=t;b.onclick=fn;parent.append(b)}
 const svg=$("galaxy"),NS="http://www.w3.org/2000/svg";
@@ -170,7 +204,12 @@ for(let v=-15;v<=15;v++){const p=v*60;line(`M${p} -900V900M-900 ${p}H900`,"#0e2f
 line("M-900 0H900M0 -900V900","#3fae68",2);
 const ticks=[];
 for(let v=-15;v<=15;v+=5)if(v)ticks.push(label(v,v*60,0,{"text-anchor":"middle",dy:"1.2em"}),label(v,0,-v*60,{dx:".5em",dy:".35em"}));
-[[300,"Ядро"],[600,"Зовнішнє кільце"],[900,"Фронтир"]].forEach(([r,n])=>{add("circle",{cx:0,cy:0,r,fill:"none",stroke:"#2c8a4e","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});label(n,0,-r+4,{"text-anchor":"middle",dy:"1.3em"})});
+[[300,"Ядро"],[600,"Зовнішнє кільце"],[900,"Фронтир"]].forEach(([r,n])=>{
+ add("circle",{cx:0,cy:0,r,fill:"none",stroke:"#2c8a4e","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
+ const w=n.length*12+12;
+ add("rect",{x:-w/2,y:-r-13,width:w,height:26,fill:"#5cff95"});
+ label(n,0,-r,{"text-anchor":"middle",dy:".35em",style:"fill:#020a04;font-size:20px;font-weight:600"});
+});
 [["Квадрант I",1,-1],["Квадрант II",-1,-1],["Квадрант III",-1,1],["Квадрант IV",1,1]].forEach(([n,x,y])=>label(n,x*560,y*780,{"text-anchor":"middle",style:"fill:#3fae68"}));
 let box,slid=0;const marks=[];
 function view(){
@@ -183,20 +222,19 @@ W.forEach(([n,px,py,t,main])=>{
  const x=px*60,y=-py*60,g=add("g",{tabindex:0,role:"button","aria-label":n});
  const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#b8ffd0"},g),text=add("text",{},g);text.textContent=n;
  marks.push({hit,dot,text,x,y,main});
- const pick=()=>{if(slid>6)return;info(n,"X "+px+" пк, Y "+py+" пк. "+(t||""),[]);if(t&&n!=="Сонячна Система")btn("Відкрити планету",()=>world(n==="Фіорі 16"?"Фіоріна 161":n,t,n==="Фіорі 16"?"fiorina":""))};
+ const pick=()=>{if(slid>6)return;select(g);info(n,"X "+px+" пк, Y "+py+" пк. "+(t||""),[]);if(t&&n!=="Сонячна система")btn("Відкрити планету",()=>world(n==="Фіорі 16"?"Фіоріна 161":n,t,n==="Фіорі 16"?"fiorina":""))};
  g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
 });
-line("M-750 290h420v440h-420Z","#2c8a4e",1,{"stroke-dasharray":"6 6"});
-label("Сектор Зефірон",-540,290,{"text-anchor":"middle",dy:"-.5em"});
-G.forEach(([n,px,py,w,col,m])=>{
+line("M-750 310h480v440h-480Z","#2c8a4e",1,{"stroke-dasharray":"6 6"});
+label("Сектор Зефірон",-510,310,{"text-anchor":"middle",dy:"-.5em",style:"paint-order:stroke;stroke:#020a04;stroke-width:8px"});
+G.forEach(([n,px,py,w,col])=>{
  const x=px*60,y=-py*60,g=add("g",{tabindex:0,role:"button","aria-label":n});
  const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#020a04",stroke:"#b8ffd0","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},g),text=add("text",{},g);text.textContent=n;
  marks.push({hit,dot,text,x,y,main:1});
- const pick=()=>{if(slid>6)return;const lz=w==="ЖЗ-624";
-  info("Система "+n,"Світ: "+w+". Колонія: "+col+".",[]);
-  btn(lz?"Відкрити систему":"Відкрити "+w,()=>lz?system():world(w,"Колонія: "+col+".",m))};
+ const pick=()=>{if(slid>6)return;select(g);info("Система "+n,"Світ: "+w+". Колонія: "+col+".",[]);btn("Відкрити систему",()=>system(n))};
  g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
 });
+function select(g){svg.querySelector("g.sel")?.classList.remove("sel");g?.classList.add("sel")}
 const fingers=new Map();let span=0;
 function scale(k){const w=Math.min(3000,Math.max(250,box[2]*k));k=w/box[2];box=[box[0]+box[2]*(1-k)/2,box[1]+box[3]*(1-k)/2,w,box[3]*k];view()}
 svg.addEventListener("pointerdown",e=>{if(!fingers.size)slid=0;fingers.set(e.pointerId,[e.clientX,e.clientY]);span=0});
@@ -207,12 +245,12 @@ addEventListener("pointermove",e=>{
 });
 ["pointerup","pointercancel"].forEach(t=>addEventListener(t,e=>fingers.delete(e.pointerId)));
 svg.addEventListener("wheel",e=>scale(e.deltaY>0?1.12:.89),{passive:true});
-const panel=document.querySelector("aside");$("close").onclick=()=>panel.hidden=true;
-function mode(map,sys){$("scale").hidden=!map;svg.style.display=map?"":"none";[...$("planets").children].forEach((b,j)=>b.hidden=j>0&&!sys)}
-function universe(){mode(true,false);press(-2);clearInterval(timer);panel.hidden=true}
-function world(n,t,m){mode(false,false);press(-9);globe.clear();globe.rotation.set(.2,0,0);dist=4;
- globe.add(wire(24,0,0));const d=colony({name:n,lat:12,lon:10,text:t,map:m});dots=[d];globe.add(d);info(n,t,[])}
-const home=document.createElement("button");home.textContent="Всесвіт";home.onclick=universe;$("planets").prepend(home);
+const panel=document.querySelector("aside");$("close").onclick=()=>{panel.hidden=true;select()};
+function mode(map,sys){$("scale").hidden=!map;svg.style.display=map?"":"none";$("planets").hidden=!sys;if(!sys)$("levels").replaceChildren(home)}
+function universe(){mode(true,false);press(-2);clearInterval(timer);panel.hidden=true;select()}
+function world(n,t){mode(false,false);press(-9);globe.clear();globe.rotation.set(.2,0,0);dist=4;
+ globe.add(wire(24,0,0));const d=colony({name:n,lat:12,lon:10,text:t});dots=[d];globe.add(d);info(n,t,[])}
+const home=document.createElement("button");home.textContent="Всесвіт";home.onclick=universe;$("levels").replaceChildren(home);
 addEventListener("resize",fit);fit();universe();
 
 (function loop(){cam.position.z=dist*Math.max(1,.8/cam.aspect);gl.render(scene,cam);requestAnimationFrame(loop)})();
