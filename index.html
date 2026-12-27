@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мапа світів RMC-14</title>
-<meta name="claude:search" content="Інтерактивна 3D-мапа планет у дусі RMC-14. Планети можна крутити й масштабувати, а точка колонії відкриває її картку. Фанатський прототип, зоряна мапа.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -34,16 +33,13 @@ h1::before{content:"> "}
 <aside><h1 id="title"></h1><p id="text"></p><div id="list"></div></aside>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// Тут редагуй свої планети й колонії. map = назва для ?map= у в’ювері
 const SYSTEM="MV-81954";
-// r: розмір на схемі, orbit і angle: місце в системі (умовні)
 const DATA=[
  {name:"Kv-319",r:.2,orbit:1,angle:.6,text:"Вкрита хмарами сірчаної кислоти, тому постійне поселення тут дороге.",colonies:[]},
- {name:"LV-624",r:.24,orbit:1.7,angle:3.5,moon:"RF/136",text:"Kynagidas. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Lazarus Landing",lat:12,lon:20,text:"Тестова точка колонії на LV-624."}]},
+ {name:"LV-624",r:.24,orbit:1.7,angle:3.5,moon:"RF/136",text:"Кунагідас. Густі джунглі, нескінченні дощі, молоді гори, обвалені річки та давні долини. Супутник: RF/136.",colonies:[{name:"Посадка Лазураса",lat:12,lon:20,text:"Тестова точка колонії на LV-624."}]},
  {name:"MT-142",r:.5,orbit:2.7,angle:1.9,text:"Газовий гігант: 76% гелію, 24% водню.",colonies:[]},
  {name:"MT-613",r:.38,orbit:3.6,angle:5.2,text:"Крижаний гігант без твердої поверхні: 86% водню, 14% гелію.",colonies:[]}
 ];
-const VIEWER="https://tunguso4ka.github.io/map-viewer/?map=";
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
 const gl=new THREE.WebGLRenderer({antialias:true});
@@ -57,7 +53,6 @@ function pos(lat,lon,r){
 }
 const ink=new THREE.LineBasicMaterial({color:0x46e67d});
 const fill=new THREE.MeshBasicMaterial({color:0x020a04,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-// Куля з чотирикутної сітки; seed і amp задають нерівності
 function wire(n,seed,amp){
  const P=[],tri=[],line=[],v=new THREE.Vector3(),t=i=>Math.tan((i/n*2-1)*Math.PI/4);
  const faces=[(a,b)=>[1,b,-a],(a,b)=>[-1,b,a],(a,b)=>[a,1,-b],(a,b)=>[a,-1,b],(a,b)=>[a,b,1],(a,b)=>[-a,b,-1]];
@@ -77,7 +72,6 @@ function relief(v,s,amp){
  const d=v.clone().normalize();
  return 1+amp*(Math.sin(3*d.x+s)*Math.sin(4*d.y+2*s)+.6*Math.sin(6*d.z+3*s)*Math.sin(5*d.x+s));
 }
-// Колонія: точка на поверхні
 function colony(c,seed){
  const g=new THREE.Mesh(new THREE.SphereGeometry(.035,16,16),new THREE.MeshBasicMaterial({color:0xeafff0}));
  g.position.copy(pos(c.lat,c.lon,1.005));g.userData=c;return g;
@@ -87,12 +81,11 @@ function type(t){
  clearInterval(timer);const el=$("text");let n=matchMedia("(prefers-reduced-motion:reduce)").matches?t.length:0;
  el.textContent=t.slice(0,n);el.classList.toggle("typing",n<t.length);timer=setInterval(()=>{n+=2;el.textContent=t.slice(0,n);if(n>=t.length){clearInterval(timer);el.classList.remove("typing")}},20);
 }
-function info(title,text,colonies,map){
+function info(title,text,colonies){
  $("title").textContent=title;type(text);$("list").replaceChildren();
  colonies.forEach(c=>{const b=document.createElement("button");b.textContent=c.name;b.onclick=()=>open(c);$("list").append(b)});
- if(map){const a=document.createElement("a");a.href=VIEWER+map;a.target="_blank";a.rel="noopener";a.textContent="Відкрити мапу колонії";$("list").append(a)}
 }
-function open(c){globe.rotation.set(c.lat*Math.PI/180,-c.lon*Math.PI/180,0);info(c.name,c.text,[],c.map)}
+function open(c){globe.rotation.set(c.lat*Math.PI/180,-c.lon*Math.PI/180,0);info(c.name,c.text,[])}
 function ring(r){
  const pts=[];for(let i=0;i<128;i++){const a=i/128*Math.PI*2;pts.push(new THREE.Vector3(r*Math.cos(a),0,r*Math.sin(a)))}
  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1f7a42}));
@@ -105,7 +98,7 @@ function system(){
  dots=DATA.map((p,i)=>{
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
- info("Система "+SYSTEM,"Зірка головної послідовності класу G і чотири планети. Тисни на планету.",[]);
+ info("Система "+SYSTEM,"Зірка головної послідовності малого карлика.",[]);
  DATA.forEach((p,i)=>{const b=document.createElement("button");b.textContent=p.name;b.onclick=()=>show(i);$("list").append(b)});
 }
 function show(i){
