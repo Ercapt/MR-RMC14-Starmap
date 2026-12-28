@@ -317,7 +317,7 @@ W.forEach(([n,px,py,t,main])=>{
  g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
 });
 line("M-750 310h480v440h-480Z","#2c8a4e",1,{"stroke-dasharray":"6 6"});
-label("Сектор Зефірон",-510,310,{"text-anchor":"middle",dy:"-.5em",style:"paint-order:stroke;stroke:#020a04;stroke-width:8px"});
+label("Сектор Нейроїд (Зефірон)",-510,310,{"text-anchor":"middle",dy:"-.5em",style:"paint-order:stroke;stroke:#020a04;stroke-width:8px"});
 G.forEach(([n,px,py,w,col])=>{
  const x=px*60,y=-py*60,g=add("g",{tabindex:0,role:"button","aria-label":n});
  const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#020a04",stroke:"#b8ffd0","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},g),text=add("text",{},g);text.textContent=n;
