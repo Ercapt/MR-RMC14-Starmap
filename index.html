@@ -36,6 +36,8 @@ aside{max-height:40%;overflow:auto;font-size:13px}
 #legend i{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
 #galaxy g.layer{cursor:inherit;pointer-events:none}
 #text{white-space:pre-line}
+#lore{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));width:min(300px,calc(100% - 160px));max-height:calc(100% - 100px);box-sizing:border-box;overflow:auto;padding:12px;background:rgba(4,20,10,.65);border:1px solid #1f7a42;color:#b8ffd0;font-size:13px}
+#lore h2{font-size:15px;margin:0 0 8px;text-shadow:0 0 4px #2bdc6c}
 </style>
 </head>
 <body>
@@ -45,6 +47,13 @@ aside{max-height:40%;overflow:auto;font-size:13px}
 <div id="planets" role="group" aria-label="Планети" hidden></div>
 <div id="scale">Одна клітинка: 1 парсек</div>
 <div id="legend" hidden></div>
+<div id="lore" role="region" aria-label="Лор" tabindex="0" hidden>
+<h2>ЖЗ-624 Кінагідас</h2>
+<p>Археологічний і гірничий майданчик Ве-Я.<br>Населення: 73.</p>
+<p>Планету виявив зонд Вейланда у 2060-х. Серед джунглів знайшлося життя з незвичними амінокислотами, і компанія відрядила туди дослідників, а орбіту закрила блокадою.</p>
+<p>Біля Посадки Лазаруса ксеноархеологи натрапили на прадавні храми. Під час розкопок святилища звідти дістали живі зразки, і всю лабораторну роботу перевели на них.</p>
+<p>Крім науки, тут видобувають платину, золото й алмази.</p>
+</div>
 <aside hidden><button id="close" aria-label="Закрити">×</button><h1 id="title"></h1><p id="text"></p><div id="list"></div></aside>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -165,6 +174,96 @@ function navFor(){
  $("levels").replaceChildren(home,button(cur===SOL?SOL:"Система "+cur,()=>system(cur)));
  $("planets").replaceChildren(...SYS[cur].planets.map((p,i)=>button(p.name,()=>show(i))));
 }
+const LORE={
+ "Дайкума": [
+  "ЖЗ-686 Дайкума I",
+  "Водорозливний завод Ве-Я.<br>Населення: близько 2500.",
+  [
+   "Колонію заснували 2117 року як незалежну. За два роки її захопили корпоративним шляхом, а в грудні 2121-го продали Ве-Я.",
+   "Планету вважали пустелею під тераформування, але під поверхнею знайшлися водоносні горизонти надзвичайної чистоти та жива екосистема навколо них.",
+   "З 2165 року тут розливають воду Weyland Spring. Перші свердловини вже виснажуються, і компанія шукає колонії нове заняття."
+  ]
+ ],
+ "Рутерра": [
+  "ЖЗ-1413 Хребет Солярис",
+  "Сховище біологічних зразків Ве-Я.<br>Населення: близько 120.",
+  [
+   "Спершу це була незалежна колонія, що тераформувала планету лишайниками.",
+   "Лишайник не прижився, пилові бурі нищили обладнання, і 2124 року проєкт продали Ве-Я.",
+   "Лабораторії Ета та Лямбда переробили на сховище зразків і вірусологічний центр. Ходять чутки, що їх уже закрили. Колонія вважається глухим кутом кар'єри."
+  ]
+ ],
+ "МВ-10522*": [
+  "ЖЗ-522 Земля Фортуни",
+  "Шахтарське містечко Ве-Я на території ОН.",
+  [
+   "Колонію заснували після знахідки золота, кобальту, урану та берилію.",
+   "На півночі стоїть великий атмосферний процесор REK-160, який тут випробовують у суворих умовах.",
+   "Поверхня скеляста й негостинна, тому призначення сюди часто сприймають як покарання."
+  ]
+ ],
+ "МВ-10759*": [
+  "ЖЗ-759 Процвітаюча Гібріса",
+  "Колонія Імперії Трьох Сонць із помітною присутністю Ве-Я.<br>Населення: десятки тисяч.",
+  [
+   "Імперія заснувала її як шахтарську колонію. Тепер це велике місто з містечками та форпостами довкола.",
+   "Зручне розташування зробило її вузлом міжзоряної торгівлі й транзиту.",
+   "На південному заході тягнеться велика мережа печер."
+  ]
+ ],
+ "Тіамат": [
+  "ЖЗ-908 Нью-Варадеро",
+  "Дослідницько-видобувний об'єкт ОН.",
+  [
+   "Колонія повністю належить ОН і нею ж керується.",
+   "Вона стоїть на теплому острові серед океану, поруч із зеленими печерами. Служити тут вважають за вдачу.",
+   "На південний схід від колонії лежить корабель невідомого походження."
+  ]
+ ],
+ "Терми": [
+  "ЖЗ-976 Сорокіна Страта",
+  "Дослідницький і гірничий форпост.<br>Населення: близько 110.",
+  [
+   "Форпост на планеті червоного карлика заснували в 2123-х. Він лежить у спірному просторі між СПН та ОН.",
+   "Під поверхнею тягнеться мережа термальних тунелів. Тут добувають мінерали й досліджують геотермальну енергію.",
+  ]
+ ],
+ "МВ-10670*": [
+  "ЖЗ-670 Райдзін",
+  "Літієва колонія Окслі-Бьютт на території Імперії.",
+  [
+   "Планету відкрив телескоп Імперії 2096 року. Висадку 2112 року здійснила дочірня фірма Ве-Я.",
+   "Гребля живить колонію та видобуток літію. Саме звідси компанія захопила ринок тритію.",
+   "2126 року з колонії раптом попросили фахівців із ксеноархеології та ксенофауни. Корпорація назвала повідомлення про знахідки несерйозними."
+  ]
+ ],
+ "МВ-10052*": [
+  "Галілео 52 Шивас Сніжка",
+  "Дослідницька станція з самостійним життєзабезпеченням.<br>Населення: 68.",
+  [
+   "Крижаний світ колись мав помірний клімат. Учені вивчають лід і шукають сліди мікробного життя.",
+   "Базу заснували вчені ОН, Імперії та Ве-Я. Згодом сюди покликали й археологів.",
+   "Тут водяться гігантські павуки, нащадки тих, що прибули першим кораблем."
+  ]
+ ],
+ "Фіорі 16": [
+  "Фіоріна 161",
+  "Науковий комплекс і в'язниця: спільна операція Ве-Я та ОН.",
+  [
+   "Ве-Я прийшла по платину, але менш ніж за десять років видобуток перестав окупатися.",
+   "Щоб не зазнати збитків, компанія разом з ОН відкрила комплекс для особливо небезпечних в'язнів і досліджень у кріогеніці та хімічному синтезі.",
+   "Чутки про методи вчених привели сюди спостерігачів. Наразі обговорюють закриття станції."
+  ]
+ ]
+};
+const L624=$("lore").innerHTML;
+function lore(key){
+ let html=key==="МВ-81954"?L624:"";
+ if(LORE[key]){const [h,meta,ps]=LORE[key];
+  html=`<h2>${h}</h2><p>${meta}</p>${ps.map(p=>`<p>${p}</p>`).join("")}`}
+ if(!html)return;
+ clearInterval(timer);panel.hidden=true;$("lore").innerHTML=html;$("lore").scrollTop=0;$("lore").hidden=false;
+}
 function system(key){
  cur=key;const S=SYS[key];navFor();
  mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=S.dist||10;press(-1);
@@ -174,6 +273,7 @@ function system(key){
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
  info(key===SOL?SOL:"Система "+key,S.text,[]);
+ lore(key);
 }
 function show(i){
  mode(false,true);const p=SYS[cur].planets[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
@@ -364,7 +464,7 @@ addEventListener("pointermove",e=>{
 ["pointerup","pointercancel"].forEach(t=>addEventListener(t,e=>fingers.delete(e.pointerId)));
 svg.addEventListener("wheel",e=>scale(e.deltaY>0?1.12:.89),{passive:true});
 const panel=document.querySelector("aside");$("close").onclick=()=>{panel.hidden=true;select()};
-function mode(map,sys){$("legend").hidden=!(map&&fxOn);$("scale").hidden=!map;svg.style.display=map?"":"none";$("planets").hidden=!sys;if(!sys)$("levels").replaceChildren(home,...(map?[fxbtn]:[]))}
+function mode(map,sys){$("lore").hidden=true;$("legend").hidden=!(map&&fxOn);$("scale").hidden=!map;svg.style.display=map?"":"none";$("planets").hidden=!sys;if(!sys)$("levels").replaceChildren(home,...(map?[fxbtn]:[]))}
 function universe(){mode(true,false);press(-2);fxbtn.setAttribute("aria-pressed",fxOn);clearInterval(timer);panel.hidden=true;select()}
 function station(){
  const g=new THREE.Group(),X=u=>(u-545)/450,Z=v=>(v-405)/450;
