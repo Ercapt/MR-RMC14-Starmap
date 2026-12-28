@@ -91,7 +91,7 @@ const SYS={
 SYS["Фіорі 16"]={text:"Система з планетою Фіоріна та науковим комплексом на її орбіті.",star:.55,planets:[
  {...P("Фіоріна 161",.3,2,1,"Планета з багатими покладами платини. На орбіті науковий комплекс Фіоріна."),station:"Космічна станція: спільна операція Об'єднаних Націй та Вестон-Ямада. Тут утримують особливо небезпечних в'язнів і проводять дослідження."}]};
 SYS["Дзета¹ Сітки"]={text:"Система з планетою КГ-348 та станцією на її орбіті.",star:.55,planets:[
- {...P("КГ-348",.5,2.2,4,"Газовий гігант з орбітальною станцією."),station:"Віддалений торговий і транзитний вузол на орбіті КГ-348. Належить Вестон-Ямада.",sname:"Орбітальна станція",make:outpost}]};
+ {...P("КГ-348",.5,2.2,4,"Газовий гігант з орбітальною станцією."),station:"Віддалений торговий і транзитний вузол на орбіті КГ-348. Належить Вестон-Ямада.",sname:"Станція Севастополь",make:outpost}]};
 const SOL="Сонячна система";
 SYS[SOL]={text:"Сонце та вісім планет. Земля: колиска людської цивілізації.",star:.45,color:0xffe066,dist:13,planets:[
  P("Меркурій",.11,.9,.4,"Найменша планета та найближча до Сонця. Супутників немає."),
@@ -264,9 +264,115 @@ function lore(key){
  if(!html)return;
  clearInterval(timer);panel.hidden=true;$("lore").innerHTML=html;$("lore").scrollTop=0;$("lore").hidden=false;
 }
+let tw;
+const calm=matchMedia("(prefers-reduced-motion:reduce)");
+function stop(){if(!tw)return;cancelAnimationFrame(tw.id);tw.undo?.();tw=null}
+function tween(ms,step,done,undo){
+ stop();const t=tw={undo},t0=performance.now();
+ t.end=()=>{step(1);stop();done?.()};
+ const f=now=>{const k=Math.max(0,(now-t0)/ms);if(k>=1)return t.end();step(k);t.id=requestAnimationFrame(f)};
+ step(0);t.id=requestAnimationFrame(f);
+}
+const clamp=v=>Math.max(0,Math.min(1,v)),out=v=>1-(1-v)**3;
+let scr="map",pi=0;
 function system(key){
+ stop();
+ if(calm.matches)return build(key);
+ if(scr==="station"&&key===cur)return undock(()=>system(key));
+ if(scr==="planet"&&key===cur)return zoomOut(pi);
+ const m=marks.find(m=>m.text.textContent===key);
+ if(scr!=="map"||!m)return build(key);
+ panel.hidden=true;clearInterval(timer);
+ const from=[...box],to=near(m);
+ const aim=add("circle",{cx:m.x,cy:m.y,fill:"none",stroke:"#5cff95","stroke-width":2,"stroke-dasharray":"14 6","vector-effect":"non-scaling-stroke"});
+ svg.style.pointerEvents="none";
+ tween(800,k=>{
+  mix(from,to,k);aim.setAttribute("r",box[2]/innerWidth*(90-70*out(k)));
+  svg.style.opacity=1-clamp((k-.75)*4);
+ },()=>{build(key);const u=unfold(key);tween(1800,u,null,()=>u(1,true))},
+ ()=>{mix(from,to,0);aim.remove();svg.style.opacity=svg.style.pointerEvents=""});
+}
+const near=m=>{const w=Math.min(box[2],130),h=w*box[3]/box[2];return[m.x-w/2,m.y-h/2,w,h]};
+function mix(a,b,k){const e=k*k*(3-2*k);box=a.map((v,i)=>v+(b[i]-v)*e);view()}
+function unfold(key){
+ const S=SYS[key],far=dist,rx=globe.rotation.x,R=Math.max(...S.planets.map(p=>p.orbit));
+ const parts=globe.children.map((o,i)=>{
+  const p=dots.indexOf(o),n=p>=0?p:dots.indexOf(globe.children[i+1]);
+  return{o,p,s:o.scale.x,r:n>=0?S.planets[n].orbit:0}});
+ return(k,done)=>{
+  globe.rotation.x=1.45+(rx-1.45)*out(k);dist=far*(1.5-.5*out(k));
+  parts.forEach(({o,s,p,r})=>{
+   const v=out(clamp((k-(r?.15+.45*r/R:0))/.4));
+   o.scale.setScalar(Math.max(.001,s*v));
+   if(p>=0){const P=S.planets[p],a=P.angle-2.4*(1-v);o.position.set(P.orbit*Math.cos(a),0,P.orbit*Math.sin(a))}
+  });
+  $("lore").style.opacity=done?"":clamp((k-.6)*2.5);
+ };
+}
+function flight(i){
+ const b=dots[i],r=SYS[cur].planets[i].r,far=dist,rx=globe.rotation.x,ry=globe.rotation.y;
+ return(k,done)=>{
+  const e=k*k*(3-2*k);
+  globe.rotation.set(rx+(.2-rx)*e,ry*(1-e),0);
+  globe.position.copy(b.position).applyEuler(globe.rotation).multiplyScalar(-out(clamp(k*1.3)));
+  dist=far*Math.pow(4*r/far,e);
+  $("lore").style.opacity=done?"":clamp(1-k*3);
+ };
+}
+const settle=f=>()=>{f(0,true);globe.position.set(0,0,0)};
+function zoomOut(i,then){
+ build(cur);const f=flight(i);
+ tween(then?600:1100,k=>f(1-k),then,settle(f));
+}
+function show(i){
+ stop();
+ if(calm.matches)return draw(i);
+ if(scr==="station")return undock(i===pi?null:()=>show(i));
+ if(scr==="planet"&&i!==pi)return zoomOut(pi,()=>show(i));
+ if(scr!=="sys")return draw(i);
+ const f=flight(i);press(i);
+ tween(1100,f,()=>{
+  draw(i);
+  const parts=globe.children.slice(1).map(o=>[o,o.scale.x]);
+  const grow=k=>parts.forEach(([o,s])=>o.scale.setScalar(Math.max(.001,s*out(k))));
+  tween(500,grow,null,()=>grow(1));
+ },settle(f));
+}
+function approach(o,ex,ey){
+ const far=dist,rx=globe.rotation.x,ry=globe.rotation.y;
+ const rest=globe.children.filter(c=>c!==o).map(c=>[c,c.scale.x]);
+ return k=>{
+  const e=k*k*(3-2*k);
+  globe.rotation.set(rx+(ex-rx)*e,ry+(ey-ry)*e,0);
+  globe.position.copy(o.position).applyEuler(globe.rotation).multiplyScalar(-out(clamp(k*1.3)));
+  dist=far*Math.pow(3.6*.3/far,e);
+  rest.forEach(([c,s])=>c.scale.setScalar(Math.max(.001,s*(1-clamp(k*1.4)))));
+ };
+}
+function undock(then){
+ const{x,y}=globe.rotation;draw(pi);
+ const f=approach(dots[dots.length-1],x,y);
+ tween(then?700:1200,k=>f(1-k),then,()=>{f(0);globe.position.set(0,0,0)});
+}
+function toMap(){
+ stop();
+ if(!calm.matches&&scr==="station")return undock(toMap);
+ if(calm.matches||(scr!=="sys"&&scr!=="planet"))return universe();
+ const collapse=()=>{
+  const key=cur,u=unfold(key);panel.hidden=true;clearInterval(timer);
+  tween(1000,k=>u(1-k),()=>{
+   universe();
+   const m=marks.find(m=>m.text.textContent===key);if(!m)return;
+   const to=[...box],from=near(m);svg.style.pointerEvents="none";
+   tween(800,k=>{mix(from,to,k);svg.style.opacity=clamp(k*4)},null,
+    ()=>{mix(from,to,1);svg.style.opacity=svg.style.pointerEvents=""});
+  },()=>u(1,true));
+ };
+ scr==="planet"?zoomOut(pi,collapse):collapse();
+}
+function build(key){
  cur=key;const S=SYS[key];navFor();
- mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=S.dist||10;press(-1);
+ mode(false,true);scr="sys";globe.clear();globe.rotation.set(.6,0,0);dist=S.dist||10;press(-1);
  globe.add(sun(S.star,14,S.color||0xdfe8e2));
  if(S.dwarf){const d=sun(.22,8,0xff5a47);d.position.set(-1.1,0,.6);globe.add(d)}
  dots=S.planets.map((p,i)=>{
@@ -275,8 +381,8 @@ function system(key){
  info(key===SOL?SOL:"Система "+key,S.text,[]);
  lore(key);
 }
-function show(i){
- mode(false,true);const p=SYS[cur].planets[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
+function draw(i){
+ mode(false,true);scr="planet";pi=i;const p=SYS[cur].planets[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
  globe.add(wire(24,0,0));
  if(p.rings)[1.2,1.26,1.32,1.4].forEach(r=>globe.add(ring(r)));
  dots=p.colonies.map(colony);dots.forEach(d=>globe.add(d));
@@ -284,7 +390,8 @@ function show(i){
  info(p.name,p.text,p.colonies);
  if(p.station){
   const make=p.make||station,name=p.sname||"Станція Фіоріна";
-  const go=()=>{mode(false,true);globe.clear();globe.rotation.set(1.05,0,0);dist=3.6;dots=[];globe.add(make());info(name,p.station,[])};
+  const enter=()=>{mode(false,true);scr="station";globe.clear();globe.rotation.set(1.05,0,0);dist=3.6;dots=[];globe.add(make());info(name,p.station,[])};
+  const go=()=>{stop();if(calm.matches)return enter();const f=approach(st,1.05,0);tween(1200,f,enter,()=>{f(0);globe.position.set(0,0,0)})};
   const st=make();st.scale.setScalar(.3);st.position.set(1.4,.25,.6);st.userData={go};
   globe.add(ring(Math.hypot(1.4,.6)),st);st.position.y=0;dots.push(st);
   btn(name,go);
@@ -293,7 +400,7 @@ function show(i){
 
 const el=gl.domElement,pts=new Map(),ray=new THREE.Raycaster();let moved=0,gap=0;
 const zoom=d=>dist=Math.min(14,Math.max(2,d));
-el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
+el.onpointerdown=e=>{tw?.end();el.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
 el.onpointermove=e=>{
  const old=pts.get(e.pointerId);if(!old)return;
  const dx=e.clientX-old[0],dy=e.clientY-old[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
@@ -307,6 +414,7 @@ el.onpointerup=e=>{
  const hit=ray.intersectObjects(globe.children,true).find(h=>h.object.isMesh);
  let o=hit&&hit.object;while(o&&!dots.includes(o))o=o.parent;if(o)o.userData.go?o.userData.go():"i" in o.userData?show(o.userData.i):open(o.userData);
 };
+el.addEventListener("wheel",e=>tw?.end(),{passive:true});
 el.addEventListener("wheel",e=>zoom(dist+e.deltaY*.003),{passive:true});
 function size(){gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener("resize",size);size();
@@ -424,8 +532,24 @@ add("circle",{cx:0,cy:0,r:22,fill:"none",stroke:"#ffd23f","stroke-width":3,"vect
  const d=document.createElement("div"),i=document.createElement("i");i.style.setProperty("--c",c);d.append(i,n);$("legend").append(d)});
 const wy=document.createElement("div"),o=document.createElement("span");o.textContent="○ ";o.style.color="#ffd23f";wy.append(o,"Присутність Вестон-Ямада");$("legend").append(wy);
 svg.append(ringNames);
+const clip=add("clipPath",{id:"spread",clipPathUnits:"userSpaceOnUse"},add("defs",{}));
+const hole=add("circle",{cx:0,cy:0,r:0},clip);
+const wave=add("circle",{cx:0,cy:0,r:0,fill:"none",stroke:"#5cff95","stroke-width":2,"vector-effect":"non-scaling-stroke",style:"pointer-events:none;display:none"});
+let fxK=0,fxRun=0;
+function borders(k){
+ fxK=k;const r=1300*k*k*(3-2*k),mid=k>0&&k<1;
+ layer.style.display=k?"":"none";
+ mid?layer.setAttribute("clip-path","url(#spread)"):layer.removeAttribute("clip-path");
+ hole.setAttribute("r",r);wave.setAttribute("r",r);wave.style.display=mid?"":"none";wave.style.opacity=1-k;
+ $("legend").style.opacity=k;
+ $("legend").hidden=!k||scr!=="map";
+}
 fxbtn.onclick=()=>{
- fxOn=!fxOn;fxbtn.setAttribute("aria-pressed",fxOn);$("legend").hidden=!fxOn;layer.style.display=fxOn?"":"none";
+ fxOn=!fxOn;fxbtn.setAttribute("aria-pressed",fxOn);cancelAnimationFrame(fxRun);
+ const to=+fxOn;if(calm.matches)return borders(to);
+ const from=fxK,t0=performance.now(),ms=1400*Math.abs(to-from)||1;
+ const f=now=>{const p=Math.max(0,Math.min(1,(now-t0)/ms));borders(from+(to-from)*p);if(p<1)fxRun=requestAnimationFrame(f)};
+ fxRun=requestAnimationFrame(f);
 };
 
 W.forEach(([n,px,py,t,main])=>{
@@ -464,8 +588,8 @@ addEventListener("pointermove",e=>{
 ["pointerup","pointercancel"].forEach(t=>addEventListener(t,e=>fingers.delete(e.pointerId)));
 svg.addEventListener("wheel",e=>scale(e.deltaY>0?1.12:.89),{passive:true});
 const panel=document.querySelector("aside");$("close").onclick=()=>{panel.hidden=true;select()};
-function mode(map,sys){$("lore").hidden=true;$("legend").hidden=!(map&&fxOn);$("scale").hidden=!map;svg.style.display=map?"":"none";$("planets").hidden=!sys;if(!sys)$("levels").replaceChildren(home,...(map?[fxbtn]:[]))}
-function universe(){mode(true,false);press(-2);fxbtn.setAttribute("aria-pressed",fxOn);clearInterval(timer);panel.hidden=true;select()}
+function mode(map,sys){stop();$("lore").hidden=true;$("legend").hidden=!(map&&fxOn);$("scale").hidden=!map;svg.style.display=map?"":"none";$("planets").hidden=!sys;if(!sys)$("levels").replaceChildren(home,...(map?[fxbtn]:[]))}
+function universe(){mode(true,false);scr="map";press(-2);fxbtn.setAttribute("aria-pressed",fxOn);clearInterval(timer);panel.hidden=true;select()}
 function station(){
  const g=new THREE.Group(),X=u=>(u-545)/450,Z=v=>(v-405)/450;
  const part=(geo,u,v,y=0)=>{const m=new THREE.Group().add(new THREE.Mesh(geo,fill),new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),ink));m.position.set(X(u),y,Z(v));g.add(m);return m};
@@ -488,10 +612,10 @@ function outpost(){
  part(new THREE.BoxGeometry(2.4,.04,.04));
  [-1.35,1.35].forEach(x=>part(new THREE.BoxGeometry(.3,.02,.7),x));
  return g}
-function world(n,t){mode(false,false);press(-9);globe.clear();globe.rotation.set(.2,0,0);dist=4;
+function world(n,t){mode(false,false);scr="world";press(-9);globe.clear();globe.rotation.set(.2,0,0);dist=4;
  globe.add(wire(24,0,0));const d=colony({name:n,lat:12,lon:10,text:t});dots=[d];globe.add(d);
  info(n,t,[])}
-const home=document.createElement("button");home.textContent="Всесвіт";home.onclick=universe;$("levels").replaceChildren(home);
+const home=document.createElement("button");home.textContent="Всесвіт";home.onclick=toMap;$("levels").replaceChildren(home);
 addEventListener("resize",fit);fit();universe();
 
 (function loop(){cam.position.z=dist*Math.max(1,.8/cam.aspect);gl.render(scene,cam);requestAnimationFrame(loop)})();
