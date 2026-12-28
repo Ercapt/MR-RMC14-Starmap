@@ -35,6 +35,7 @@ aside{max-height:40%;overflow:auto;font-size:13px}
 #legend{position:fixed;left:12px;top:calc(94px + env(safe-area-inset-top,0px));font-size:12px;color:#b8ffd0;pointer-events:none;text-shadow:0 0 3px #020a04,0 0 3px #020a04}
 #legend i{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
 #galaxy g.layer{cursor:inherit;pointer-events:none}
+#text{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -79,9 +80,26 @@ const SYS={
  "Тіамат":{text:NONE,star:.55,planets:[P("ЖЗ-908",.28,2,4,"Планета колонії Нью-Варадеро.","Нью-Варадеро")]}
 };
 SYS["Фіорі 16"]={text:"Система з планетою Фіоріна та науковим комплексом на її орбіті.",star:.55,planets:[
- {...P("Фіоріна 161",.3,2,1,"Планета з багатими покладами платини. На орбіті науковий комплекс Фіоріна."),station:"Космічна станція: спільна операція ООН та Вестон-Ямада. Тут утримують особливо небезпечних в'язнів і проводять дослідження."}]};
+ {...P("Фіоріна 161",.3,2,1,"Планета з багатими покладами платини. На орбіті науковий комплекс Фіоріна."),station:"Космічна станція: спільна операція Об'єднаних Націй та Вестон-Ямада. Тут утримують особливо небезпечних в'язнів і проводять дослідження."}]};
 SYS["Дзета¹ Сітки"]={text:"Система з планетою КГ-348 та станцією на її орбіті.",star:.55,planets:[
  {...P("КГ-348",.5,2.2,4,"Газовий гігант з орбітальною станцією."),station:"Віддалений торговий і транзитний вузол на орбіті КГ-348. Належить Вестон-Ямада.",sname:"Орбітальна станція",make:outpost}]};
+const SOL="Сонячна система";
+SYS[SOL]={text:"Сонце та вісім планет. Земля: колиска людської цивілізації.",star:.45,color:0xffe066,dist:13,planets:[
+ P("Меркурій",.11,.9,.4,"Найменша планета та найближча до Сонця. Супутників немає."),
+ P("Венера",.18,1.3,2.5,"Щільна вуглекислотна атмосфера, на поверхні близько 465 °C."),
+ P("Земля",.2,1.75,4.4,"Батьківщина людства. Тут головна штаб-квартира Ве-Я. Супутник: Місяць.",null,1),
+ P("Марс",.15,2.2,1.3,"Холодна пустельна планета. Супутники: Фобос і Деймос.",null,2),
+ P("Юпітер",.42,2.9,5.6,"Найбільший газовий гігант.",null,4),
+ {...P("Сатурн",.36,3.6,3.2,"Газовий гігант із кільцями.",null,5),rings:true},
+ P("Уран",.28,4.3,.9,"Крижаний гігант, що обертається майже лежачи на боці.",null,4),
+ P("Нептун",.28,4.9,2.1,"Найдальша планета. Відомий сильними вітрами.",null,1)]};
+const ZTA="Дзета Південного Трикутника";
+function capsule(){
+ const g=new THREE.Group(),part=(geo,x)=>{const m=new THREE.Group().add(new THREE.Mesh(geo,fill),new THREE.LineSegments(new THREE.EdgesGeometry(geo),ink));m.rotation.z=-Math.PI/2;m.position.x=x;g.add(m)};
+ part(new THREE.CylinderGeometry(.28,.28,.8,8),0);part(new THREE.ConeGeometry(.28,.4,8),.6);part(new THREE.CylinderGeometry(.18,.24,.15,8),-.48);
+ return g}
+SYS[ZTA]={text:"Система з однією планетою. На її орбіті зафіксовано слабкий сигнал.",star:.55,planets:[
+ {...P("Невідома планета",.3,2,5,"Даних про планету не знайдено."),station:"Рятувальна капсула в дрейфі. На борту одна людина в гіперсні та один дуже незадоволений рудий кіт на ім'я Джонсі.",sname:"Слабкий сигнал",make:capsule}]};
 let cur="МВ-81954";
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
@@ -144,24 +162,25 @@ function sun(r,n,color){const g=ball(r,n),[body,grid]=g.children[0]?g.children:[
 function press(i){[...$("levels").children,...$("planets").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===(i<0?i+2:$("levels").children.length+i)))}
 function button(text,fn){const b=document.createElement("button");b.textContent=text;b.onclick=fn;return b}
 function navFor(){
- $("levels").replaceChildren(home,button("Система "+cur,()=>system(cur)));
+ $("levels").replaceChildren(home,button(cur===SOL?SOL:"Система "+cur,()=>system(cur)));
  $("planets").replaceChildren(...SYS[cur].planets.map((p,i)=>button(p.name,()=>show(i))));
 }
 function system(key){
  cur=key;const S=SYS[key];navFor();
- mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=10;press(-1);
+ mode(false,true);globe.clear();globe.rotation.set(.6,0,0);dist=S.dist||10;press(-1);
  globe.add(sun(S.star,14,S.color||0xdfe8e2));
  if(S.dwarf){const d=sun(.22,8,0xff5a47);d.position.set(-1.1,0,.6);globe.add(d)}
  dots=S.planets.map((p,i)=>{
   const b=ball(p.r,10);b.position.set(p.orbit*Math.cos(p.angle),0,p.orbit*Math.sin(p.angle));b.userData={i};
   globe.add(ring(p.orbit),b);return b});
- info("Система "+key,S.text,[]);
+ info(key===SOL?SOL:"Система "+key,S.text,[]);
 }
 function show(i){
  mode(false,true);const p=SYS[cur].planets[i];globe.clear();globe.rotation.set(.2,0,0);dist=4;press(i);
  globe.add(wire(24,0,0));
+ if(p.rings)[1.2,1.26,1.32,1.4].forEach(r=>globe.add(ring(r)));
  dots=p.colonies.map(colony);dots.forEach(d=>globe.add(d));
- for(let k=0;k<p.moons;k++){const R=1.45+k*.25,a=k*2.3,m=ball(.11,8);m.position.set(R*Math.cos(a),0,R*Math.sin(a));globe.add(ring(R),m)}
+ for(let k=0;k<p.moons;k++){const R=(p.rings?1.6:1.45)+k*.25,a=k*2.3,m=ball(.11,8);m.position.set(R*Math.cos(a),0,R*Math.sin(a));globe.add(ring(R),m)}
  info(p.name,p.text,p.colonies);
  if(p.station){
   const make=p.make||station,name=p.sname||"Станція Фіоріна";
@@ -198,7 +217,7 @@ const W=[
 ["Фіорі 16",-6,-7,"Планета Фіоріна 161 і наукова станція на її орбіті.",1],
 ["Епсилон Сітки",0,-13.4,"Тедус. Звідси вирушив буксир компанії Ностромо.",1],["ЖЗ-178",3.7,-6.2,"",1],
 ["Арктур",5,.8,"",1],["Сіріус",-1.8,-1.9,"",1],["Вега",2.8,6.8,"",1],["Альтаїр",3.3,3.8,"",1],["Капелла",-12.2,3.9,"",1],
-["Альфа Центавра A",.9,-.9],["Вольф 359",-.6,-1.2],["Проціон",-2.8,-1.9],["Тау Кита",-1,.5],["Епсилон Ерідана",-2.1,-.6],
+["Альфа Центавра A",.9,-.9],["Вольф 359",-.6,-1.2],["Проціон",-2.8,-1.9],["Тау Кита",-1,.5],["Епсилон Ерідана",-2.5,-.5],
 ["Епсилон Індіанця",2.2,-1],["Зоря Барнарда",1.5,.9],["Ксі Волопаса",3,1.3],["Ета Волопаса",3.3,.3],["61 Лебедя A",.5,3.4],
 ["40 Ерідана",-3.7,-1.4],["82 Ерідана",-1.1,-3.2],["Дельта Павича",4.5,-2.6],["Келлерат",7.7,-3.2],["Дзета Тукана",3.4,-4.2],
 ["Бета Південної Гідри",2.3,-4.7],["Торін Прайм",-3.6,-4.2],["Тау¹ Ерідана",-6,-2.3],["47 Великої Ведмедиці",-6.3,.5],
@@ -241,7 +260,7 @@ function view(){
   m.text.style.display=m.main||u<1.3?"":"none"});
 }
 function fit(){const w=Math.max(720,720*innerWidth/innerHeight),h=w*innerHeight/innerWidth;box=[-w/2,-h/2,w,h];view()}
-const F={un:["ООН","#4aa8ff"],tse:["Імперія Трьох Сонць","#c78bff"],spp:["СПН","#ff5a47"],icsc:["Незалежні колонії","#3ddc84"]};
+const F={un:["Об'єднані Нації","#4aa8ff"],tse:["Імперія Трьох Сонць","#c78bff"],spp:["Соціалістичні Прогресивні Народи","#ff5a47"],icsc:["Незалежні колонії","#3ddc84"]};
 const fxbtn=document.createElement("button");fxbtn.textContent="Кордони";fxbtn.setAttribute("aria-pressed","false");let fxOn=false;
 const OWNER={"МВ-81954":"un","Дайкума":"un","Рутерра":"un","МВ-10522*":"un","Тіамат":"un","МВ-10759*":"tse","МВ-10670*":"tse","Терми":"spp","МВ-10052*":"icsc"};
 const WY=["МВ-81954","Дайкума","Рутерра","МВ-10522*","МВ-10759*","МВ-10670*","МВ-10052*"];
@@ -297,7 +316,7 @@ for(const k in COL){
  const hatch=add("pattern",{id:"h-"+k,width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
  add("rect",{width:6,height:6,fill:COL[k],"fill-opacity":.18},hatch);
  add("rect",{width:2,height:6,fill:COL[k],"fill-opacity":.3},hatch);
- add("path",{d,fill:"url(#h-"+k+")","fill-rule":"evenodd",stroke:COL[k],"stroke-width":1.5,"stroke-linejoin":"round","vector-effect":"non-scaling-stroke"},layer);
+ add("path",{d,"data-k":k,fill:"url(#h-"+k+")","fill-rule":"evenodd",stroke:COL[k],"stroke-width":1.5,"stroke-linejoin":"round","vector-effect":"non-scaling-stroke"},layer);
 }
 sites.filter(s=>WY.includes(s.n)).concat({x:-360,y:420},{x:78,y:446},{x:0,y:0},{x:78,y:492},{x:0,y:804}).forEach(s=>add("circle",{cx:s.x,cy:s.y,r:14,fill:"none",stroke:"#ffd23f","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},layer));
 add("circle",{cx:0,cy:0,r:22,fill:"none",stroke:"#ffd23f","stroke-width":3,"vector-effect":"non-scaling-stroke"},layer);
@@ -313,7 +332,7 @@ W.forEach(([n,px,py,t,main])=>{
  const x=px*60,y=-py*60-(n==="Дзета¹ Сітки"?40:0),g=add("g",{tabindex:0,role:"button","aria-label":n});
  const hit=add("circle",{cx:x,cy:y,fill:"transparent"},g),dot=add("circle",{cx:x,cy:y,fill:"#b8ffd0"},g),text=add("text",{},g);text.textContent=n;
  marks.push({hit,dot,text,x,y,main,dy:n==="Сонячна система"?-8:4});
- const pick=()=>{if(slid>6)return;select(g);info(n,"X "+px+" пк, Y "+py+" пк. "+(t||""),[]);if(n==="Фіорі 16"||n==="Дзета¹ Сітки")btn("Відкрити систему",()=>system(n));else if(t&&n!=="Сонячна система")btn("Відкрити планету",()=>world(n,t))};
+ const pick=()=>{if(slid>6)return;select(g);info(n,"X "+px+" пк, Y "+py+" пк. "+(t||""),[]);if(n===SOL||n===ZTA||n==="Фіорі 16"||n==="Дзета¹ Сітки")btn("Відкрити систему",()=>system(n));else if(t&&n!=="Сонячна система")btn("Відкрити планету",()=>world(n,t))};
  g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
 });
 line("M-750 310h480v440h-480Z","#2c8a4e",1,{"stroke-dasharray":"6 6"});
@@ -325,8 +344,16 @@ G.forEach(([n,px,py,w,col])=>{
  const pick=()=>{if(slid>6)return;select(g);info("Система "+n,"Світ: "+w+". Колонія: "+col+".",[]);btn("Відкрити систему",()=>system(n))};
  g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter")pick()};
 });
-function select(g){svg.querySelector("g.sel")?.classList.remove("sel");g?.classList.add("sel")}
+function select(g){layer.querySelectorAll("path[data-k]").forEach(p=>p.setAttribute("stroke-width",1.5));svg.querySelector("g.sel")?.classList.remove("sel");g?.classList.add("sel")}
 const fingers=new Map();let span=0;
+svg.addEventListener("click",e=>{
+ if(!fxOn||slid>6||e.target.closest("g[role=button]"))return;
+ const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()),i=Math.round((q.x+900)/2),j=Math.round((q.y+900)/2);
+ const k=i>=0&&j>=0&&i<N&&j<N&&own[j*N+i];if(!k)return;
+ select();layer.querySelector(`path[data-k="${k}"]`)?.setAttribute("stroke-width",3.5);
+ const area=Math.round(own.filter(f=>f===k).length*4/3600);
+ info(k==="dmz"?"Демілітаризована зона":F[k][0],"Розмір: "+area+" "+({one:"квадратний парсек",few:"квадратні парсеки"}[new Intl.PluralRules("uk").select(area)]||"квадратних парсеків")+".\nВідомих систем: "+[...W,...G].filter(([,px,py])=>own[Math.round(450-py*30)*N+Math.round(450+px*30)]===k).length+"."+(k==="spp"?"\nСправжня кількість невідома: СПН закрила свої системи залізною завісою.":""),[]);
+});
 function scale(k){const w=Math.min(3000,Math.max(250,box[2]*k));k=w/box[2];box=[box[0]+box[2]*(1-k)/2,box[1]+box[3]*(1-k)/2,w,box[3]*k];view()}
 svg.addEventListener("pointerdown",e=>{if(!fingers.size)slid=0;fingers.set(e.pointerId,[e.clientX,e.clientY]);span=0});
 addEventListener("pointermove",e=>{
